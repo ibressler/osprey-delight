@@ -45,7 +45,8 @@
         }
 
         var preferLang = getFirstBrowserLanguage()
-        if (preferLang.indexOf('de') !== -1) {
+        // match only a leading language code (de, de-DE, ...), not a region such as en-DE
+        if (preferLang.toLowerCase().indexOf('de') === 0) {
           // visitor prefers
           window.location.replace('/de/')
         } else {
