@@ -49,17 +49,6 @@
   animation: 1.2s blink infinite;
 }
 
-.blur-up {
-  -webkit-filter: blur(3px);
-  filter: blur(3px);
-  transition: filter 600ms, -webkit-filter 600ms;
-}
-
-.blur-up.lazyloaded {
-  -webkit-filter: blur(0);
-  filter: blur(0);
-}
-
 // Show or hide elements TODO(kdevo): Refactor
 .show {
   transition: opacity 600ms;

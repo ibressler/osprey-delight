@@ -62,7 +62,9 @@ $term_title: "{{ hugo.Data.terminal.title }}";
 
 // Background image
 {{ if .Site.Params.background -}}
-  {{ $imgDict := partial "resizer/responsive" (dict 
+  {{ $imgDict := partial "lazyimg-resize.html" (dict
+    "resizer" "responsive"
+    "withlqip" true
     "img" (resources.Get .Site.Params.background)
     "maxsize" (default "1920x" site.Params.Image.Background.resize)
     "lqipsize" (default "512x Gaussian" site.Params.Image.Background.resizeLQIP)
@@ -83,8 +85,7 @@ $term_title: "{{ hugo.Data.terminal.title }}";
 
   {{ range $imgDict.responsive }}
   @media (min-width: {{ math.Round (mul .Width 0.5) }}px) {
-      .bg.lazyloaded {
-        transition: background-image 1.5s;
+      .bg {
         background-image: url("{{ .Permalink }}"), url("{{ $imgDict.lqip.Permalink }}"); 
       }
   }

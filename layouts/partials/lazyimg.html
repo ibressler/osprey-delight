@@ -1,0 +1,69 @@
+{{- /*
+  Responsive <picture> with native lazy loading
+  (replaces the github.com/hugo-mods/lazyimg module and the lazysizes script).
+
+  Usage:
+    {{ partial "lazyimg" (dict "img" "logo.png" "maxsize" "600x" "alt" "Logo") }}
+
+  Parameters (keys are case-insensitive):
+    img              path below assets/ or an image resource
+    maxsize          size of the default image (default "1920x")
+    resizer          "auto" (default) or "responsive", see partials/lazyimg-resize.html
+    responsivesizes  sizes for resizer "responsive"
+    lqipsize         start width for resizer "auto" (default "120x")
+    resizeoptions    resize options (default "Lanczos q95")
+    renderer         a value containing "webp" adds a WebP <source> (default "lqip-webp")
+    alt, class       attributes of the <img>
+    loading          "lazy" (default) or "eager" for images visible right away
+    sizes            sizes attribute (default "auto, 100vw"; "auto" needs loading="lazy")
+    fetchpriority    optional, e.g. "high" for the most important image of a page
+*/ -}}
+{{- $p := dict -}}
+{{- if reflect.IsMap . -}}
+  {{- range $k, $v := . -}}{{- $p = merge $p (dict (lower $k) $v) -}}{{- end -}}
+{{- else -}}
+  {{- $p = dict "img" . -}}
+{{- end -}}
+{{- $p = merge (dict
+    "maxsize" "1920x" "resizer" "auto" "lqipsize" "120x" "resizeoptions" "Lanczos q95"
+    "renderer" "lqip-webp" "loading" "lazy" "sizes" "auto, 100vw"
+  ) $p -}}
+
+{{- $img := $p.img -}}
+{{- if not (in (printf "%T" $img) "resource") -}}
+  {{- $img = resources.Get $img -}}
+{{- end -}}
+{{- if not $img -}}
+  {{- errorf "lazyimg: image %q not found below assets/" $p.img -}}
+{{- end -}}
+
+{{- $sizes := $p.sizes -}}
+{{- if ne $p.loading "lazy" -}}
+  {{- /* "auto" is only valid for lazy images */ -}}
+  {{- $sizes = replaceRE `^\s*auto\s*,?\s*` "" $sizes -}}
+{{- end -}}
+
+{{- $base := merge $p (dict "img" $img) -}}
+{{- $regular := partial "lazyimg-resize.html" $base -}}
+{{- $webp := false -}}
+{{- if in $p.renderer "webp" -}}
+  {{- $webpOpts := printf "%s webp" (replaceRE `(jpg|png|tif|bmp|gif)` "" $p.resizeoptions) -}}
+  {{- $webp = partial "lazyimg-resize.html" (merge $base (dict "resizeoptions" $webpOpts)) -}}
+{{- end -}}
+
+{{- $srcset := slice -}}
+{{- range $regular.responsive -}}{{- $srcset = $srcset | append (printf "%s %dw" .RelPermalink .Width) -}}{{- end -}}
+<picture>
+  {{- with $webp -}}
+    {{- $webpSet := slice -}}
+    {{- range .responsive -}}{{- $webpSet = $webpSet | append (printf "%s %dw" .RelPermalink .Width) -}}{{- end }}
+  <source type="image/webp" srcset="{{ delimit $webpSet ", " }}" sizes="{{ $sizes }}" width="{{ .default.Width }}" height="{{ .default.Height }}">
+  {{- end }}
+  <img src="{{ $regular.default.RelPermalink }}" srcset="{{ delimit $srcset ", " }}" sizes="{{ $sizes }}"
+    width="{{ $regular.default.Width }}" height="{{ $regular.default.Height }}"
+    {{- with $p.class }} class="{{ . }}"{{ end }}
+    {{- with $p.alt }} alt="{{ . }}"{{ else }} alt=""{{ end }}
+    loading="{{ $p.loading }}" decoding="async"
+    {{- with $p.fetchpriority }} fetchpriority="{{ . }}"{{ end }}>
+</picture>
+{{- /**/ -}}

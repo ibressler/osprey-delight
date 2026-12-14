@@ -1,0 +1,57 @@
+{{- /*
+  Image size variants for partial "lazyimg" and the header background
+  (replaces the resizers of the github.com/hugo-mods/lazyimg module, same results).
+
+  Input dict:
+    img              image resource
+    maxsize          size of the default image, e.g. "600x"
+    lqipsize         size of the low-quality placeholder, e.g. "16x Gaussian" (optional;
+                     its width is also the start width for resizer "auto")
+    withlqip         true to also create the placeholder image (default false)
+    resizeoptions    extra resize options, e.g. "q90 MitchellNetravali"
+    resizer          "responsive": one variant per entry of responsivesizes, stopping
+                                   after the first one larger than the default image
+                     "auto":       five widths spread between lqipsize width and maxsize
+    responsivesizes  slice of sizes for "responsive", e.g. (slice "420x" "600x")
+  Returns dict: default (resource), lqip (resource or nil), responsive (slice of resources)
+*/ -}}
+{{- $res := .img -}}
+{{- $opts := .resizeoptions | default "" -}}
+{{- $default := $res.Resize (printf "%s %s" .maxsize $opts) -}}
+{{- $lqip := false -}}
+{{- if and .withlqip .lqipsize -}}
+  {{- $lqip = $res.Resize (printf "%s %s" .lqipsize $opts) -}}
+{{- end -}}
+
+{{- $responsive := slice -}}
+{{- if eq .resizer "responsive" -}}
+  {{- $break := false -}}
+  {{- range .responsivesizes -}}
+    {{- if not $break -}}
+      {{- $r := $res.Resize (printf "%s %s" . $opts) -}}
+      {{- $responsive = $responsive | append $r -}}
+      {{- if or (gt $r.Width $default.Width) (gt $r.Height $default.Height) -}}
+        {{- $break = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- /* "auto": widths from the placeholder width up to the default width */ -}}
+  {{- $start := 100 -}}
+  {{- with .lqipsize -}}
+    {{- with findRE `^\d+` . 1 -}}{{- $start = int (index . 0) -}}{{- end -}}
+  {{- end -}}
+  {{- $sizes := seq $start 50 $default.Width -}}
+  {{- $n := cond (gt 5 (len $sizes)) (len $sizes) 5 -}}
+  {{- $part := int (div (len $sizes) $n) -}}
+  {{- $widths := slice -}}
+  {{- range seq 1 (sub $n 1) -}}
+    {{- $widths = $widths | append (index $sizes (mul $part .)) -}}
+  {{- end -}}
+  {{- $widths = uniq ($widths | append (int $default.Width)) -}}
+  {{- range $widths -}}
+    {{- $responsive = $responsive | append ($res.Resize (printf "%dx %s" . $opts)) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return dict "default" $default "lqip" $lqip "responsive" $responsive -}}

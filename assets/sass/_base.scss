@@ -62,12 +62,3 @@ p {
   margin-bottom: $vertical-rhythm;
 }
 
-// Lazysizes
-.no-js img.lazyload {
-  display: none;
-}
-
-// Prevent "broken image" icon from showing up
-img.lazyload:not([src]) {
-	visibility: hidden;
-}

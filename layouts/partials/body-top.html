@@ -6,7 +6,7 @@
 {{ end }}
 
 {{ if .IsHome }}
-  <header class="row middle-xs center-xs bg lazyload">
+  <header class="row middle-xs center-xs bg">
     <div class="col-xs-12">
       {{ partial "logo-img.html" . }}
       {{ with .Site.Params.mdTagline -}}
@@ -32,7 +32,8 @@
         "resizeoptions" (default "q92 Gaussian" site.Params.Image.NavLogo.resizeOptions)
         "alt" "Home"
         "renderer" "webp"
-        "noscript" false
+        "loading" "eager"
+        "sizes" "50px"
       ) }}
     </a>
   </div>

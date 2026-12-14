@@ -6,4 +6,7 @@
     "alt" site.Title 
     "class" "home-logo"
     "renderer" (default "webp" site.Params.Image.Logo.renderer)
-    "resizer" (default "auto" site.Params.Image.Logo.resizer)) }}
+    "resizer" (default "auto" site.Params.Image.Logo.resizer)
+    "loading" "eager"
+    "fetchpriority" "high"
+    "sizes" "min(100vw, 1200px)") }}
