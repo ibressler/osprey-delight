@@ -1,0 +1,29 @@
+{{- /*
+  Inline SVG icon (replaces the github.com/hugo-mods/icons module).
+
+  Usage:
+    {{ partial "icon" "close" }}
+    {{ partial "icon" (dict "name" "contact" "loader" "svg-use-text") }}
+
+  "name" is looked up in data/icons.yaml (theme and site). An entry is either
+  "<style> <icon>" or a map with "id: <style> <icon>" plus optional "title",
+  "alt" or "description" (used as accessible label). Style is fas (solid),
+  far (regular) or fab (brands); the SVG is read from
+  assets/icons/fontawesome/<solid|regular|brands>/<icon>.svg.
+  A name without mapping is accepted in the "<style> <icon>" form.
+
+  "loader" is kept for compatibility with the old module: "svg-use-text" adds a
+  small horizontal margin for icons placed next to text; all others render the
+  same. The output gets the classes "icon icon-<name>" for styling.
+*/ -}}
+{{- $name := . -}}
+{{- $loader := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $name = .name -}}
+  {{- $loader = .loader | default "" -}}
+{{- end -}}
+{{- $name = trim (string $name) " " -}}
+{{- if not $name -}}
+  {{- errorf "icon: no icon name given" -}}
+{{- end -}}
+{{- partialCached "icon-svg.html" (dict "name" $name "loader" $loader) $name $loader -}}

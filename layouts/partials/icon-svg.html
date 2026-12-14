@@ -1,0 +1,32 @@
+{{- /* Renders one icon for partial "icon" (cached per name and loader). */ -}}
+{{- $name := .name -}}
+{{- $loader := .loader -}}
+{{- $id := $name -}}
+{{- $label := "" -}}
+{{- with index hugo.Data.icons $name -}}
+  {{- if reflect.IsMap . -}}
+    {{- $id = .id -}}
+    {{- $label = .title | default .alt | default .description | default "" -}}
+  {{- else -}}
+    {{- $id = . -}}
+  {{- end -}}
+{{- end -}}
+{{- $parts := split (lower (trim $id " ")) " " -}}
+{{- if ne (len $parts) 2 -}}
+  {{- errorf "icon: %q is not mapped in data/icons.yaml and not of the form \"<fas|far|fab> <icon>\"" $name -}}
+{{- end -}}
+{{- $dir := index (dict "fas" "solid" "far" "regular" "fab" "brands") (index $parts 0) -}}
+{{- $path := printf "icons/fontawesome/%s/%s.svg" $dir (index $parts 1) -}}
+{{- with resources.Get $path -}}
+  {{- $raw := .Content -}}
+  {{- $viewBox := replaceRE `(?s)^.*?viewBox="([^"]+)".*$` "$1" $raw -}}
+  {{- $inner := replaceRE `(?s)^.*?<svg[^>]*>(.*)</svg>\s*$` "$1" $raw -}}
+  {{- $inner = replaceRE `(?s)<!--.*?-->` "" $inner -}}
+  {{- $label = $label | default (humanize (index $parts 1)) -}}
+  <svg class="icon icon-{{ urlize $name }}" viewBox="{{ $viewBox }}" role="img" aria-label="{{ $label }}"
+    {{- if eq $loader "svg-use-text" }} style="margin-right: 0.2em; margin-left: 0.2em"{{ end }}>
+    {{- $inner | safeHTML -}}
+  </svg>
+{{- else -}}
+  {{- errorf "icon: %q resolved to %q, but assets/%s does not exist" $name $id $path -}}
+{{- end -}}
